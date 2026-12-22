@@ -13,7 +13,7 @@ const hoveredATFSigns = ref<Array<ATFSignSelector>>([]);
 
 const activateOrDeactivateItem = (item: ATFItem) => {
     
-    let sign = item.signs[0];
+    const sign = item.signs[0];
     let signIndex = -1;
     if(item.type === 'part')
         signIndex = activeATFSigns.value.findIndex( (s) => s.partName === sign.partName && s.lineNumber === undefined && s.signNumber === undefined && s.wordNumber === undefined);
@@ -25,7 +25,7 @@ const activateOrDeactivateItem = (item: ATFItem) => {
         signIndex = activeATFSigns.value.findIndex( (s) => s.partName === sign.partName && s.lineNumber === sign.lineNumber && s.signNumber === sign.signNumber);
 
     if (signIndex == -1) {
-        let selector = itemToSelector(item);
+        const selector = itemToSelector(item);
         activeATFSigns.value.push(selector)//select
     } else {
         activeATFSigns.value.splice(signIndex, 1)//deselect
@@ -40,7 +40,7 @@ const onClick = (item: ATFItem) => {
 }
 
 const itemToSelector = (item: ATFItem) => {
-    let sign = item.signs[0];
+    const sign = item.signs[0];
     let selector = new ATFSignSelector(sign.partName, sign.lineNumber, sign.signNumber,sign.wordNumber)
     if(clickLevel.value == 'part')
         selector = new ATFSignSelector(sign.partName, undefined, undefined,undefined)

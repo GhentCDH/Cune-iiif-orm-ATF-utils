@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, type PropType } from 'vue';
+import { computed, type PropType } from 'vue';
 import ATFTokenizer from '../lib/ATFTokenizer';
 import type { ATFSignSelector } from '../lib/ATFSignSelector';
 
@@ -170,7 +170,6 @@ const namedEntitiesMap = computed(() : Map<string,ATFNamedEntity> => {
     return map;
 });
 
-const atf = toRef(props, 'atf')
 
 
 const tablet = computed(() => {
