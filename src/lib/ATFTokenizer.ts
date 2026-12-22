@@ -26,7 +26,7 @@ export default class ATFTokenizer {
         });
 
         //tablet part indication @obverse, @reverse, @edge
-        // eslint-disable-next-line no-useless-escape
+         
         const tablet_part_regex = /(@)(.+)/u;
         this.tokenizer.rule(tablet_part_regex, (ctx, match) => {
             ctx.accept('tablet_part', match[2]);
@@ -59,7 +59,7 @@ export default class ATFTokenizer {
         });
 
         //tablet sign delimeted by {} e.g. KI ur-{gisz}GIGIR
-        // eslint-disable-next-line
+         
         this.tokenizer.rule(/\{?[0-9a-zA-Z\(\)]+#?\}?/u, (ctx, match) => {
             ctx.accept('tablet_sign', match[0]);
         });
@@ -85,13 +85,13 @@ export default class ATFTokenizer {
         });
 
         //Sign separators
-        // eslint-disable-next-line
+         
         this.tokenizer.rule(/[.<>\-\[\]\?;#/]+/u, (ctx, match) => {
             ctx.accept('tablet_sign_separator', match[2]);
         });        
 
         this.tokenizer.rule(/.+/, (ctx, match) => {
-            this.verbose && console.log('Unmatched, unexpected text: ', match);
+            if (this.verbose) console.log('Unmatched, unexpected text: ', match);
             ctx.accept('line', match);
         });
     }
