@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import ATFTokenizer from './components/ATFTokenizer.vue';
-import { ATFSignSelector } from './lib/ATFSignSelector';
+import { ATFTokenizer, ATFSignSelector } from '../src';
 import {computed, ref } from 'vue';
-import type { ATFItem, ATFNamedEntity } from './types';
+import type { ATFItem, ATFNamedEntity } from '../src';
 
 type Tablet = { id: string; transliteration_atf: string };
 

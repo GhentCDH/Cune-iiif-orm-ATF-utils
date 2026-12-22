@@ -1,21 +1,52 @@
 {
-  "name": "cune-iiif-orm-atf-utils",
+  "name": "@ghentcdh/cune-iiif-orm-atf-utils",
   "version": "0.0.3",
-  "private": false,
+  "description": "Tokenizer and Vue component for ATF transliterations of cuneiform tablets",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GhentCDH/Cune-iiif-orm-ATF-utils.git"
+  },
   "type": "module",
+  "main": "./dist/cune-iiif-orm-atf-utils.js",
+  "module": "./dist/cune-iiif-orm-atf-utils.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/cune-iiif-orm-atf-utils.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./src": "./src/index.ts",
+    "./src/types": "./src/types/index.ts",
+    "./src/lib/ATFSignSelector": "./src/lib/ATFSignSelector.ts",
+    "./src/*": "./src/*"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/__tests__"
+  ],
+  "sideEffects": [
+    "**/*.css",
+    "**/*.vue"
+  ],
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config demo/vite.config.ts",
     "build": "run-p type-check \"build-only {@}\" --",
-    "preview": "vite preview",
+    "preview": "vite preview --config demo/vite.config.ts",
     "test:unit": "vitest",
     "build-only": "vite build",
+    "build-demo": "vite build --config demo/vite.config.ts",
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
+  "peerDependencies": {
+    "vue": "^3.5.13"
+  },
   "dependencies": {
-    "tokenizr": "^2.1.1",
-    "vue": "^3.5.48"
+    "tokenizr": "^2.1.1"
   },
   "devDependencies": {
     "@tsconfig/node22": "^22.0.8",
@@ -33,7 +64,9 @@
     "npm-run-all2": "^9.1.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
+    "vite-plugin-dts": "^5.1.2",
     "vitest": "^5.1.2",
+    "vue": "^3.5.48",
     "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.4.4"
   },
