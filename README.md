@@ -22,41 +22,44 @@ npx cdli export \
   --output-file artifacts.atf
 ````
 
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
+## Installation
 
 ```sh
-npm install
+pnpm add @ghentcdh/cune-iiif-orm-atf-utils
 ```
 
-### Compile and Hot-Reload for Development
+`vue` (^3.5) is a peer dependency.
+
+## Usage
+
+```ts
+import { ATFTokenizer, ATFTextTokenizer, ATFSignSelector } from '@ghentcdh/cune-iiif-orm-atf-utils'
+import type { ATFItem, ATFTablet } from '@ghentcdh/cune-iiif-orm-atf-utils'
+import '@ghentcdh/cune-iiif-orm-atf-utils/style.css'
+```
+
+- `ATFTokenizer` is the Vue component. Props: `atf`, `level` (`sign`, `word`, `line` or `part`), `activeSignSelectors`, `hoveredSignSelectors` and `entities`. It emits `click`, `mouseenter` and `mouseleave` with an `ATFItem` for elements at the current `level`, and `tokenized` with all items. It doesn't keep track of selection itself: turn the emitted items into `ATFSignSelector`s and pass them back as props. Override the `atf_*` CSS classes (`atf_hovered`, `atf_active`, `atf_named_entity`, …) to restyle it.
+- `ATFTextTokenizer` is the tokenizer class: `new ATFTextTokenizer().tokenize(atf)` returns an `ATFTablet` (part → line → word → sign), and `ATFTextTokenizer.flatten(tablet)` returns `ATFItem`s.
+- `ATFSignSelector` addresses a part, line, word or sign.
+
+Importing from `src/` (for example `…/src/components/ATFTokenizer.vue` or `…/src/lib/ATFSignSelector`) still works for existing consumers, but is deprecated: those files are compiled with the consumer's own TypeScript settings. Use the package root instead.
+
+## Development
 
 ```sh
-npm run dev
+pnpm install
+pnpm dev                # demo app (demo/), loads public/data/tablets.json
+pnpm test:unit          # vitest
+pnpm type-check
+pnpm lint
+pnpm build              # type-check + library build to dist/
 ```
 
-### Type-Check, Compile and Minify for Production
+`public/data/tablets.json` is not in the repository; the demo needs a local copy.
 
-```sh
-npm run build
-```
+## Releasing
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
+Bump `version` in `package.json`, then push a matching `vX.Y.Z` tag. The `Publish to npm` workflow tests, builds and publishes the package. It needs an `NPM_TOKEN` repository secret.
 
 ## Questions
 

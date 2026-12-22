@@ -1,6 +1,6 @@
 <template>
 
-<div>
+<div class="atf_tablet">
     <div v-for="(part, part_index) in tablet.parts" 
     :key="part_index" 
     :class="cssClassForElement(part)"
@@ -189,11 +189,11 @@ const tablet = computed(() => {
 </script>
 
 <style>
-b {
+.atf_tablet b {
     font-weight: bold;
 }
 
-h3 {
+.atf_tablet h3 {
     margin: 0;
     padding: 0;
 }
