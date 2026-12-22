@@ -2,13 +2,16 @@
 import ATFTokenizer from './components/ATFTokenizer.vue';
 import { ATFSignSelector } from './lib/ATFSignSelector';
 import {computed, ref } from 'vue';
+import type { ATFItem, ATFNamedEntity } from './types';
+
+type Tablet = { id: string; transliteration_atf: string };
 
 const activeATFSigns = ref<Array<ATFSignSelector>>([]);
 
 const hoveredATFSigns = ref<Array<ATFSignSelector>>([]);
 
 
-const activateOrDeactivateItem = (item) => {
+const activateOrDeactivateItem = (item: ATFItem) => {
     
     let sign = item.signs[0];
     let signIndex = -1;
@@ -31,12 +34,12 @@ const activateOrDeactivateItem = (item) => {
     console.log('APP: activeATFSigns', activeATFSigns.value.length,item);
 }
 
-const onClick = (item) => {
+const onClick = (item: ATFItem) => {
     console.log('APP: atf item click', item);
     activateOrDeactivateItem(item);
 }
 
-const itemToSelector = (item) => {
+const itemToSelector = (item: ATFItem) => {
     let sign = item.signs[0];
     let selector = new ATFSignSelector(sign.partName, sign.lineNumber, sign.signNumber,sign.wordNumber)
     if(clickLevel.value == 'part')
@@ -48,12 +51,12 @@ const itemToSelector = (item) => {
     return selector;
 }
 
-const onMouseEnter = (item) => {
+const onMouseEnter = (item: ATFItem) => {
     hoveredATFSigns.value.push(itemToSelector(item));
     console.log('APP: mouse enter', item, hoveredATFSigns.value.length);
 }
 
-const onMouseLeave = (item) => {
+const onMouseLeave = (item: ATFItem) => {
     hoveredATFSigns.value.splice(0, hoveredATFSigns.value.length);
     console.log('APP: mouse leave', item, hoveredATFSigns.value.length);
 }
@@ -64,7 +67,7 @@ const atf = computed(() => {
     return tablets.value.find((t) => t.id === tabletId.value)?.transliteration_atf
 })
 const tabletId = ref('null')
-const tablets = ref([])
+const tablets = ref<Tablet[]>([])
 
 fetch('/data/tablets.json')
     .then(response => response.text())
@@ -72,7 +75,7 @@ fetch('/data/tablets.json')
     .then(data => tablets.value = JSON.parse(data));
 
 
-const namedEntities = ref([]);
+const namedEntities = ref<ATFNamedEntity[]>([]);
     fetch('/data/named_entities.json')
     .then(response => response.text())
     .then(data => namedEntities.value = JSON.parse(data)); 
