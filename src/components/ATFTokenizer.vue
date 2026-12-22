@@ -41,11 +41,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
+import { computed, toRef, type PropType } from 'vue';
 import ATFTokenizer from '../lib/ATFTokenizer';
-import ATFSignSelector from '../lib/ATFSignSelector';
+import type { ATFSignSelector } from '../lib/ATFSignSelector';
 
-import {ATFElement, ATFNamedEntity} from '../types/';
+import type { ATFElement, ATFItem, ATFLine, ATFNamedEntity, ATFPart, ATFSign, ATFWord } from '../types';
 
 const props = defineProps({
 
@@ -57,11 +57,11 @@ const props = defineProps({
      */
     atf: { type: String, required: true },
 
-    hoveredSignSelectors: { type: Array, required: false, default: new Array<ATFSignSelector>([])},
+    hoveredSignSelectors: { type: Array as PropType<ATFSignSelector[]>, required: false, default: () => [] },
 
-    activeSignSelectors: { type: Array, required: false, default: new Array<ATFSignSelector>([])},
+    activeSignSelectors: { type: Array as PropType<ATFSignSelector[]>, required: false, default: () => [] },
     
-    entities: { type: Array, required: false, default: []},
+    entities: { type: Array as PropType<ATFNamedEntity[]>, required: false, default: () => [] },
 
     /**
      * The level prop specifies the level of selection or hovering: sign, word, line or part.
@@ -73,38 +73,34 @@ const props = defineProps({
     level: { type: String , required: false, default: 'sign'}
 });
 
-const elementToItem = (element) : ATFItem => {
-    let item: ATFItem = null;
-    if(element.type=='line') 
-        item = ATFTokenizer.flattenLine(element);
-    else if(element.type=='word')
-        item = ATFTokenizer.flattenWord(element);
-    else if(element.type=='sign')
-        item = ATFTokenizer.flattenSign(element);
-    else if(element.type=='part')
-        item = ATFTokenizer.flattenPart(element);
-    return item;
+const elementToItem = (element: ATFElement) : ATFItem => {
+    switch (element.type) {
+        case 'line': return ATFTokenizer.flattenLine(element as ATFLine);
+        case 'word': return ATFTokenizer.flattenWord(element as ATFWord);
+        case 'sign': return ATFTokenizer.flattenSign(element as ATFSign);
+        case 'part': return ATFTokenizer.flattenPart(element as ATFPart);
+        default: throw new Error(`Unknown ATF element type: ${element.type}`);
+    }
 };
 
 
-const emitClick = (element) => {
+const emitClick = (element: ATFElement) => {
     if(element.type === props.level){
-        let item: ATFItem = elementToItem(element);
+        const item: ATFItem = elementToItem(element);
         emit('click', item);
     }
 };
 
-const emitMouseEnter = (element) => {
+const emitMouseEnter = (element: ATFElement) => {
     if(element.type === props.level){
-        // console.log('Mouse enter: ', element.type, element.text,props.level)
-        let item: ATFItem = elementToItem(element);
+        const item: ATFItem = elementToItem(element);
         emit('mouseenter', item);
     }
 }
 
-const emitMouseLeave = (element) => {
+const emitMouseLeave = (element: ATFElement) => {
     if(element.type === props.level){
-        let item: ATFItem = elementToItem(element);
+        const item: ATFItem = elementToItem(element);
         emit('mouseleave', item);
     }
 }
@@ -116,7 +112,7 @@ const emitMouseLeave = (element) => {
  */
 const cssClassForElement = (element: ATFElement) : string => {
     
-    let item: ATFItem = elementToItem(element);
+    const item: ATFItem = elementToItem(element);
     let cssClass = 'atf_' + item.type;
 
     if(selectorSelectsItem(props.activeSignSelectors,item))  cssClass = cssClass + ' atf_active';
@@ -168,8 +164,7 @@ const isNamedEntity = (element: ATFElement) : boolean => {
 
 const namedEntitiesMap = computed(() : Map<string,ATFNamedEntity> => {
     const map = new Map<string,ATFNamedEntity>();
-    for (const entity of props.entities) {
-        const namedEntity = entity as ATFNamedEntity;
+    for (const namedEntity of props.entities) {
         map.set(namedEntity.atf_form, namedEntity);
     }
     return map;

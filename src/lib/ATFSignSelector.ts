@@ -1,4 +1,4 @@
-import type { ATFItemSign } from "@/types/CuniformTypes"
+import type { ATFItemSign } from "../types/CuniformTypes"
 
 
 export class ATFSignSelector {

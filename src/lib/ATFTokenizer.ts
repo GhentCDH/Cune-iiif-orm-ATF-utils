@@ -126,12 +126,14 @@ export default class ATFTokenizer {
                 tablet.parts.push(part);
             } else if (token.type === 'tablet_line_number') {
                 const last_part = tablet.parts[tablet.parts.length - 1];
+                // value as accepted by the 'tablet_line_number' rule above
+                const [, lineText] = token.value as [number, string];
                 signNumber = 1;
                 const line = {
                     type: 'line',
                     lineNumber: last_part.lines.length + 1,
                     characterPosition: token.pos,
-                    text: token.value[1],
+                    text: lineText,
                     partName: last_part.text,
                     words: []} as ATFLine;
                 last_part.lines.push(line);
