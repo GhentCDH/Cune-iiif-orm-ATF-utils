@@ -13,6 +13,10 @@ const DEFAULT_OPTIONS: Required<ATFTokenizerOptions> = { gapsAsSigns: true };
 // Lines before any surface directive belong to the obverse (ORACC convention).
 const IMPLICIT_SURFACE = 'obverse';
 
+// An ORACC `@translation` block runs until the next text (`&`) or object (`@tablet`, ...).
+const TRANSLATION_START = /^\s*@translation\b/iu;
+const TRANSLATION_END = /^\s*(&|@(tablet|object|envelope|prism|bulla|fragment|composite)\b)/iu;
+
 export default class ATFTokenizer {
     private options: Required<ATFTokenizerOptions>;
 
@@ -30,11 +34,14 @@ export default class ATFTokenizer {
         let part: ATFPart | undefined;
         let columnNumber: number | undefined;
         let previousLineNumber: number | undefined;
+        let inTranslation = false;
 
         let lineStart = 0;
         for (const rawLine of atfString.split('\n')) {
             const lineText = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-            const info = classifyLine(lineText);
+            if (TRANSLATION_START.test(lineText)) inTranslation = true;
+            else if (TRANSLATION_END.test(lineText)) inTranslation = false;
+            const info = inTranslation ? { kind: 'ignored' as const } : classifyLine(lineText);
 
             if (info.kind === 'surface') {
                 part = this.addPart(tablet, info.name, lineStart);
