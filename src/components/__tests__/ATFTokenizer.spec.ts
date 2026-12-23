@@ -53,4 +53,27 @@ describe('ATFTokenizer.vue', () => {
     expect(wrapper.findAll('.atf_line.atf_hovered')).toHaveLength(1)
     expect(wrapper.find('.atf_line.atf_hovered').text()).toContain('DUB')
   })
+
+  it('matches the column of active selectors', () => {
+    const wrapper = mount(ATFTokenizer, {
+      props: {
+        atf: '@obverse\n@column I\n1. a\n@column II\n1. c',
+        activeSignSelectors: [new ATFSignSelector('obverse', 1, 1, undefined, 2)],
+      },
+    })
+
+    expect(wrapper.findAll('.atf_sign.atf_active').map((s) => s.text())).toEqual(['c'])
+  })
+
+  it('passes options to the tokenizer', () => {
+    const wrapper = mount(ATFTokenizer, { props: { atf: '@obverse\n1. a [...] b', options: { gapsAsSigns: false } } })
+
+    expect(wrapper.findAll('.atf_sign').map((s) => s.text())).toEqual(['a', 'b'])
+  })
+
+  it('shows the line label in the gutter', () => {
+    const wrapper = mount(ATFTokenizer, { props: { atf: "@obverse\n1'. a" } })
+
+    expect(wrapper.find('.atf_line_gutter').text()).toBe("1'.")
+  })
 })
