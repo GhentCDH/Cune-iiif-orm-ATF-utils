@@ -13,5 +13,6 @@ export type {
     ATFTablet,
     ATFNamedEntity,
     ATFItem,
-    ATFItemSign
+    ATFItemSign,
+    ATFTokenizerOptions
 } from "./CuniformTypes";

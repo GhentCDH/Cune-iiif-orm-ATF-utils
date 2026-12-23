@@ -10,7 +10,19 @@ export interface ATFItemSign {
    signNumber: number
    wordNumber: number
    text: string
+   /** Column number (1-based) when the surface is divided with `@column`. */
+   columnNumber?: number
+   /** Reading of the qualified grapheme this sign is a constituent of, e.g. `PA3` for `IGI` in `PA3(|IGI.RU|)`. */
+   reading?: string
 }
+
+/**
+ * Options for the ATF tokenizer.
+ */
+export type ATFTokenizerOptions = {
+    /** Count a `[...]` or `…` gap as one sign position. Default: true. */
+    gapsAsSigns?: boolean;
+};
 
 export type ATFItem = {
     type: string;//'sign' | 'word' | 'line' | 'part';
@@ -56,20 +68,27 @@ export type ATFSign = ATFElement & {
     partName: string,
     lineNumber: number,
     wordNumber: number,
+    columnNumber?: number,
     prefix?: string;
     suffix?: string;
+    /** Reading of the qualified grapheme this sign is a constituent of, e.g. `PA3` for `IGI` in `PA3(|IGI.RU|)`. */
+    reading?: string;
 };
 
 export type ATFWord = ATFElement &  {
     wordNumber: number;
     partName: string,
     lineNumber: number;
+    columnNumber?: number;
     signs: ATFSign[];
 };
 
 export type ATFLine = ATFElement &  {
     lineNumber: number;
     partName: string,
+    columnNumber?: number;
+    /** The line label as written in the ATF, e.g. `1'` or `11’`. */
+    label?: string;
     words: ATFWord[];
 };
 
