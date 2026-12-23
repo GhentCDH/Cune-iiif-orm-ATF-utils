@@ -71,6 +71,19 @@ describe('ATFTokenizer structure', () => {
     expect(new ATFTokenizer().tokenize('&P1 = X').parts).toEqual([])
   })
 
+  it('ignores translations', () => {
+    const atf = '@obverse\n1. a-na\n@translation parallel en project\n@obverse\n1. To\n@reverse\n1. b'
+    expect(rows(atf)).toEqual([
+      ['obverse', undefined, 1, 1, 1, 'a'],
+      ['obverse', undefined, 1, 1, 2, 'na'],
+    ])
+  })
+
+  it('reads text again after a translation when a new object starts', () => {
+    const atf = '@obverse\n1. a\n@translation labeled en project\n@(1) To\n@tablet\n@reverse\n1. b'
+    expect(rows(atf).map((r) => r[5])).toEqual(['a', 'b'])
+  })
+
   it('numbers lines per column', () => {
     expect(rows('@obverse\n@column I\n1. a\n2. b\n@column II\n1. c\n@reverse\n1. d')).toEqual([
       ['obverse', 1, 1, 1, 1, 'a'],

@@ -68,6 +68,12 @@ const CASES: Array<[string, string[]]> = [
   ['5(disz)/ia2-a-im?', ['5(disz)/ia2', 'a', 'im?']],
   ['szu?–[...?]', ['szu?', '...?']],
   ['x#-[...?]', ['x#', '...?']],
+  // flags after a split compound or a determinative stay out of the next sign
+  ['|SZU.HA|#-a', ['SZU', 'HA', 'a']],
+  ['|A.B|?', ['A', 'B']],
+  ['{d}#-EN', ['{d}#', 'EN']],
+  ['{pn,d}#', ['pn', 'd']],
+  ['{d}#EN#.ZU#', ['{d}#', 'EN#', 'ZU#']],
 ]
 
 describe('splitSigns', () => {

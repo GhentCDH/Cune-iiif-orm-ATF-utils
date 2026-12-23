@@ -111,9 +111,11 @@ function scanUnits(word: string, from: number, to: number, options: Required<ATF
             const close = findClose(word, i, to, '{', '}');
             const members = scanBraceMembers(word, i + 1, close, options);
             const single = members.length === 1 && members[0].reading === undefined && !word.slice(i + 1, close).includes(',');
-            if (single) units.push({ from: i, to: Math.min(close + 1, to) });
+            // flags after the braces belong to the determinative, not to the next sign
+            const end = skipFlags(word, Math.min(close + 1, to), to);
+            if (single) units.push({ from: i, to: end });
             else units.push(...members);
-            i = close + 1;
+            i = end;
             continue;
         }
 
@@ -122,7 +124,7 @@ function scanUnits(word: string, from: number, to: number, options: Required<ATF
             const parts = splitTopLevel(word, i + 1, close);
             if (parts.length > 1) {
                 units.push(...constituents(word, i + 1, close));
-                i = close + 1;
+                i = skipFlags(word, Math.min(close + 1, to), to);
             } else {
                 const end = skipFlags(word, Math.min(close + 1, to), to);
                 units.push({ from: i, to: end });

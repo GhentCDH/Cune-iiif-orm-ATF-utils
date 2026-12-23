@@ -50,7 +50,7 @@ Options (`ATFTokenizerOptions`):
 
 Signs, words and lines carry an optional `columnNumber` when the surface has `@column` lines. Lines carry `label`, the line number as written in the ATF (`1'`, `11’`). A sign that is a constituent of a compound qualifier carries the `reading` it belongs to (`PA3` for `IGI` in `PA3(|IGI.RU|)`).
 
-**Changed after 0.0.3:** `lineNumber` is taken from the ATF label instead of counting lines (see below). `ATFItemSign.text` is the bare sign, without separators. The `tokenizr` dependency is gone.
+**Changed after 0.0.3:** `lineNumber` is taken from the ATF label instead of counting lines, and sign and word numbers follow the counting rules below: gaps count by default, compounds are split into their constituents, and `;` and `/` no longer split words. `ATFItemSign.text` and the `content` of sign items are the bare sign, without separators. Part names are lowercased and trimmed. `@translation` blocks are skipped. The `tokenizr` dependency is gone.
 
 Importing from `src/` (for example `…/src/components/ATFTokenizer.vue` or `…/src/lib/ATFSignSelector`) still works for existing consumers, but is deprecated: those files are compiled with the consumer's own TypeScript settings. Use the package root instead.
 
