@@ -1,196 +1,119 @@
-import {Tokenizr, Token} from 'tokenizr';
-import type{ ATFItem, ATFLine, ATFPart, ATFSign,  ATFTablet,  ATFWord, ATFItemSign} from '../types/CuniformTypes';
+import type { ATFItem, ATFLine, ATFPart, ATFSign, ATFTablet, ATFWord, ATFItemSign, ATFTokenizerOptions } from '../types/CuniformTypes';
+import { classifyLine } from './atf/lines';
+import { splitWords } from './atf/words';
+import { splitSigns } from './atf/signs';
 
+// Splits an ATF transliteration into parts (surfaces) → lines → words → signs.
+// This is not a parser or validator: it only identifies the signs, and is lenient with input it does
+// not know. See https://oracc.museum.upenn.edu/doc/help/editinginatf/ for the format, and the
+// README ("How positions are counted") for the counting rules.
 
-// See https://build-oracc.museum.upenn.edu/doc/help/editinginatf/primer/structuretutorial/index.html
-// for a description of the ATF format.
+const DEFAULT_OPTIONS: Required<ATFTokenizerOptions> = { gapsAsSigns: true };
 
+// Lines before any surface directive belong to the obverse (ORACC convention).
+const IMPLICIT_SURFACE = 'obverse';
 
 export default class ATFTokenizer {
-    private tokenizer: Tokenizr;
-    private verbose: boolean;
+    private options: Required<ATFTokenizerOptions>;
 
-    constructor() {
-        this.tokenizer = new Tokenizr();
-        this.verbose = false;
-        this.setupRules();
+    constructor(options: ATFTokenizerOptions = {}) {
+        this.options = { ...DEFAULT_OPTIONS, ...options };
     }
 
+    /** Kept for compatibility; the tokenizer no longer logs anything. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    setVerbose(verbose: boolean) {}
 
-    private setupRules() {
+    tokenize(atfString: string): ATFTablet {
+        const tablet: ATFTablet = { type: 'tablet', parts: [], characterPosition: 0, text: atfString };
 
-        //tablet part indication @obverse, @reverse, @edge
-        // eslint-disable-next-line
-        this.tokenizer.rule(/@tablet/, (ctx, match) => {
-            ctx.ignore();
-        });
+        let part: ATFPart | undefined;
+        let columnNumber: number | undefined;
+        let previousLineNumber: number | undefined;
 
-        //tablet part indication @obverse, @reverse, @edge
-         
-        const tablet_part_regex = /(@)(.+)/u;
-        this.tokenizer.rule(tablet_part_regex, (ctx, match) => {
-            ctx.accept('tablet_part', match[2]);
-        });
-        
-        //dollar line
-        this.tokenizer.rule(/(\$) (.+)/u, (ctx, match) => {
-            ctx.accept('tablet_dollar_line', match[1]);
-        });
+        let lineStart = 0;
+        for (const rawLine of atfString.split('\n')) {
+            const lineText = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+            const info = classifyLine(lineText);
 
-        //tablet identifier, &
-        this.tokenizer.rule(/(&)(.+?)(=>*)?/u, (ctx, match) => {
-            ctx.accept('tablet_identifier', match[0]);
-        });
+            if (info.kind === 'surface') {
+                part = this.addPart(tablet, info.name, lineStart);
+                columnNumber = undefined;
+                previousLineNumber = undefined;
+            } else if (info.kind === 'column') {
+                columnNumber = info.columnNumber;
+                previousLineNumber = undefined;
+            } else if (info.kind === 'text') {
+                if (!part) part = this.addPart(tablet, IMPLICIT_SURFACE, lineStart);
 
-        //comment line
-        this.tokenizer.rule(/\n ?# ?.*/u, (ctx, match) => {
-            ctx.accept('tablet_comment', match);    
-        });
+                // The line number follows the label, unless the label has no number or does not increase.
+                const lineNumber = info.labelNumber !== undefined
+                    && (previousLineNumber === undefined || info.labelNumber > previousLineNumber)
+                    ? info.labelNumber
+                    : (previousLineNumber ?? 0) + 1;
+                previousLineNumber = lineNumber;
 
-        //tablet line number
-        this.tokenizer.rule(/[0-9]+'?\.\s+/u, (ctx, match) => {
-            const remaineder = match.input.substring(match.index);
-            const lineText = remaineder.substring(0,remaineder.indexOf('\n'));
-            const lineNumber = parseInt(match[0]);
-            ctx.accept('tablet_line_number', [lineNumber, lineText]);
-
-            //starts the first word
-            ctx.accept('tablet_word_separator', match[0]);
-        });
-
-        //tablet sign delimeted by {} e.g. KI ur-{gisz}GIGIR
-         
-        this.tokenizer.rule(/\{?[0-9a-zA-Z\(\)]+#?\}?/u, (ctx, match) => {
-            ctx.accept('tablet_sign', match[0]);
-        });
-
-        this.tokenizer.rule(/\s*\r?\n/u, (ctx, ) => {
-            //ctx.accept('newline', match);
-            ctx.ignore();
-        });
-
-        this.tokenizer.rule(/\[(\.+|…+)\]\s+/u, (ctx, ) => {
-            //ctx.accept('newline', match);
-
-            //TODO: implement handling of missing text
-            //for now filler text is ignored, but it could be used to indicate missing text 
-            //and add data strutures to the tablet model
-
-            ctx.ignore();
-        });
-
-        //Word separators
-        this.tokenizer.rule(/[ ;]+/u, (ctx, match) => {
-            ctx.accept('tablet_word_separator', match[2]);
-        });
-
-        //Sign separators
-         
-        this.tokenizer.rule(/[.<>\-\[\]\?;#/]+/u, (ctx, match) => {
-            ctx.accept('tablet_sign_separator', match[2]);
-        });        
-
-        this.tokenizer.rule(/.+/, (ctx, match) => {
-            if (this.verbose) console.log('Unmatched, unexpected text: ', match);
-            ctx.accept('line', match);
-        });
-    }
-
-    setVerbose(verbose: boolean) {
-        this.verbose = verbose;
-    }
-
-    tokenize(atfString: string) : ATFTablet {
-
-        const tablet: ATFTablet = {
-            type: 'tablet',
-            parts: [],
-            characterPosition: 0,
-            text: atfString
-        };
-
-        this.tokenizer.input(atfString);
-
-        let signNumber = 1;
-
-        this.tokenizer.tokens().forEach((token: Token) => {
-
-            if (token.type === 'tablet_part') {
-                const part = {
-                    type: 'part',
-                    characterPosition: token.pos,
-                    partNumber: tablet.parts.length + 1,
-                    text: token.value,
-                    lines: [],
-                } as ATFPart;
-                tablet.parts.push(part);
-            } else if (token.type === 'tablet_line_number') {
-                const last_part = tablet.parts[tablet.parts.length - 1];
-                // value as accepted by the 'tablet_line_number' rule above
-                const [, lineText] = token.value as [number, string];
-                signNumber = 1;
-                const line = {
+                const line: ATFLine = {
                     type: 'line',
-                    lineNumber: last_part.lines.length + 1,
-                    characterPosition: token.pos,
+                    lineNumber,
+                    label: info.label,
+                    characterPosition: lineStart,
                     text: lineText,
-                    partName: last_part.text,
-                    words: []} as ATFLine;
-                last_part.lines.push(line);
-            } else if (token.type === 'tablet_word_separator') {
-                const last_part = tablet.parts[tablet.parts.length - 1];
-                const last_line = last_part.lines[last_part.lines.length - 1];
-                const word = {
-                    type: 'word',
-                    characterPosition: token.pos,
-                    text: '',
-                    partName: last_part.text,
-                    lineNumber: last_line.lineNumber,
-                    wordNumber: last_line.words.length + 1,
-                    signs: [],
-                } as ATFWord;
-                last_line.words.push(word);
-            } else if (token.type === 'tablet_sign') {
-                const last_part = tablet.parts[tablet.parts.length - 1];
-                const last_line = last_part.lines[last_part.lines.length - 1];
-                const last_word = last_line.words[last_line.words.length - 1];
-                
-                const sign = {
-                    type: 'sign',
-                    characterPosition: token.pos,
-                    text: token.value,
-                    partName: last_part.text,
-                    lineNumber: last_line.lineNumber,
-                    signNumber: signNumber,
-                    wordNumber: last_word.wordNumber,
-                } as ATFSign;
-
-                signNumber = signNumber + 1;
-
-                if (last_word.signs.length === 0) {
-                    sign.prefix = '';
-                } else {
-                    const last_sign = last_word.signs[last_word.signs.length - 1];
-                    sign.prefix = atfString.substring(last_sign.characterPosition + last_sign.text.length, sign.characterPosition);
-                }
-
-                last_word.signs.push(sign);
-             }
-             //ignore other tokens
-        });
-
-        //Now that we have all the tokens, we can reconstruct the text of the words
-        for(const part of tablet.parts) {
-            for(const line of part.lines) {
-                for(const word of line.words) {
-                    for(const sign of word.signs) {
-                        word.text += (sign.prefix || '') + sign.text + (sign.suffix || '');
-                    }
-                }
+                    partName: part.text,
+                    words: [],
+                };
+                if (columnNumber !== undefined) line.columnNumber = columnNumber;
+                this.addWords(line, lineText.slice(info.textOffset), lineStart + info.textOffset);
+                part.lines.push(line);
             }
+
+            lineStart += rawLine.length + 1;
         }
-        
+
         return tablet;
+    }
+
+    private addPart(tablet: ATFTablet, name: string, characterPosition: number): ATFPart {
+        const part: ATFPart = { type: 'part', characterPosition, partNumber: tablet.parts.length + 1, text: name, lines: [] };
+        tablet.parts.push(part);
+        return part;
+    }
+
+    private addWords(line: ATFLine, text: string, start: number) {
+        let signNumber = 1;
+        for (const rawWord of splitWords(text, start)) {
+            const rawSigns = splitSigns(rawWord.text, rawWord.start, this.options);
+            if (rawSigns.length === 0) continue;
+
+            const word: ATFWord = {
+                type: 'word',
+                characterPosition: rawWord.start,
+                text: rawWord.text,
+                partName: line.partName,
+                lineNumber: line.lineNumber,
+                wordNumber: line.words.length + 1,
+                signs: [],
+            };
+            if (line.columnNumber !== undefined) word.columnNumber = line.columnNumber;
+
+            for (const rawSign of rawSigns) {
+                const sign: ATFSign = {
+                    type: 'sign',
+                    characterPosition: rawSign.start,
+                    text: rawSign.text,
+                    prefix: rawSign.prefix,
+                    suffix: rawSign.suffix,
+                    partName: line.partName,
+                    lineNumber: line.lineNumber,
+                    wordNumber: word.wordNumber,
+                    signNumber: signNumber++,
+                };
+                if (line.columnNumber !== undefined) sign.columnNumber = line.columnNumber;
+                if (rawSign.reading !== undefined) sign.reading = rawSign.reading;
+                word.signs.push(sign);
+            }
+            line.words.push(word);
+        }
     }
 
     static flatten(tablet: ATFTablet) : Array<ATFItem> {
@@ -199,7 +122,7 @@ export default class ATFTokenizer {
         // add all elements to the elements array
         for (const part of tablet.parts) {
             elements.push(ATFTokenizer.flattenPart(part));
-            for (const line of part.lines) {                
+            for (const line of part.lines) {
                 elements.push(ATFTokenizer.flattenLine(line));
                 for (const word of line.words) {
                     elements.push(ATFTokenizer.flattenWord(word));
@@ -210,8 +133,6 @@ export default class ATFTokenizer {
             }
         }
 
-
-
         return elements;
     }
 
@@ -221,7 +142,7 @@ export default class ATFTokenizer {
         for (const line of part.lines) {
             partSigns.push(...ATFTokenizer.flattenLine(line).signs);
         }
-        return item;        
+        return item;
     }
 
     static flattenLine(line: ATFLine) : ATFItem {
@@ -230,7 +151,7 @@ export default class ATFTokenizer {
         for (const word of line.words) {
             lineSigns.push(...ATFTokenizer.flattenWord(word).signs);
         }
-        return item;        
+        return item;
     }
 
     static flattenWord(word: ATFWord) : ATFItem {
@@ -239,17 +160,19 @@ export default class ATFTokenizer {
         for (const sign of word.signs) {
             wordSigns.push(...ATFTokenizer.flattenSign(sign).signs);
         }
-        return item;        
+        return item;
     }
 
     static flattenSign(sign: ATFSign) : ATFItem {
-        const atfItemSign = {} as ATFItemSign;
-        atfItemSign.partName = sign.partName;
-        atfItemSign.lineNumber = sign.lineNumber;
-        atfItemSign.signNumber = sign.signNumber;
-        atfItemSign.wordNumber = sign.wordNumber;
-        atfItemSign.text = (sign.prefix || '') + sign.text + (sign.suffix || '');
+        const atfItemSign: ATFItemSign = {
+            partName: sign.partName,
+            lineNumber: sign.lineNumber,
+            signNumber: sign.signNumber,
+            wordNumber: sign.wordNumber,
+            text: sign.text,
+        };
+        if (sign.columnNumber !== undefined) atfItemSign.columnNumber = sign.columnNumber;
+        if (sign.reading !== undefined) atfItemSign.reading = sign.reading;
         return {type: 'sign', content: atfItemSign.text, signs: [atfItemSign]};
     }
 }
-

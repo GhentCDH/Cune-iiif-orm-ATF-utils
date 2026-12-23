@@ -45,9 +45,6 @@
   "peerDependencies": {
     "vue": "^3.5.13"
   },
-  "dependencies": {
-    "tokenizr": "^2.1.1"
-  },
   "devDependencies": {
     "@tsconfig/node22": "^22.0.8",
     "@types/jsdom": "^30.0.0",
