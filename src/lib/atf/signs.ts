@@ -11,9 +11,12 @@ import type { ATFTokenizerOptions } from '../../types/CuniformTypes';
 //   top-level . and : operators; other operators (× & % @ +) keep one sign,
 // - X(Y) with a single Y (szu(KU), 1(u), usz!(is)) is one sign, and so is an alternative a/b,
 // - brackets [ ] < > ⸢ ⸣ and [object=…] tags are decoration, not signs,
-// - a gap [...] or … is one sign when options.gapsAsSigns is set.
+// - a gap [...] or … is one sign when options.gapsAsSigns is set,
+// - a pair joined by : is written on the tablet in the other order (ORACC GDL "reordering"), so its
+//   positions are swapped; the signs stay in source order, `order` gives their position on the tablet.
 
-export type ATFRawSign = { text: string; start: number; prefix: string; suffix: string; reading?: string };
+/** `order` is the 0-based position of the sign within the word, in the order it is written on the tablet. */
+export type ATFRawSign = { text: string; start: number; prefix: string; suffix: string; order: number; reading?: string };
 
 type Unit = { from: number; to: number; reading?: string };
 
@@ -121,6 +124,8 @@ function scanUnits(word: string, from: number, to: number, options: Required<ATF
 
         if (c === '|') {
             const close = findPipeClose(word, i, to);
+            // a bare | or || is not a sign
+            if (word.slice(i + 1, close).trim() === '') { i = close + 1; continue; }
             const parts = splitTopLevel(word, i + 1, close);
             if (parts.length > 1) {
                 units.push(...constituents(word, i + 1, close));
@@ -177,6 +182,23 @@ function scanBraceMembers(word: string, from: number, to: number, options: Requi
 }
 
 /**
+ * Positions on the tablet: units joined by a colon are written in reverse order.
+ * A run a:b:c is reversed as a whole (ORACC only allows pairs).
+ */
+function tabletOrder(word: string, units: Unit[]): number[] {
+    const order = units.map((_, index) => index);
+    const joinedToPrevious = (index: number): boolean =>
+        index > 0 && /^[[\]<>⸢⸣|]*:[[\]<>⸢⸣|]*$/u.test(word.slice(units[index - 1].to, units[index].from));
+    let runStart = 0;
+    for (let index = 1; index <= units.length; index++) {
+        if (index < units.length && joinedToPrevious(index)) continue;
+        for (let k = runStart; k < index; k++) order[k] = runStart + (index - 1 - k);
+        runStart = index;
+    }
+    return order;
+}
+
+/**
  * Splits an ATF word into signs. `start` is the absolute offset of the word in the source.
  * The prefix and suffix of the signs hold everything between them (separators, brackets), so
  * that concatenating prefix + text + suffix of all signs gives back the word.
@@ -185,6 +207,7 @@ export function splitSigns(word: string, start: number, options: Required<ATFTok
     let units = scanUnits(word, 0, word.length, options);
     if (units.length === 0 && STANDALONE_DIVIDER.test(word)) units = [{ from: 0, to: word.length }];
 
+    const order = tabletOrder(word, units);
     return units.map((unit, index) => {
         const previousEnd = index === 0 ? 0 : units[index - 1].to;
         const sign: ATFRawSign = {
@@ -192,6 +215,7 @@ export function splitSigns(word: string, start: number, options: Required<ATFTok
             start: start + unit.from,
             prefix: word.slice(previousEnd, unit.from),
             suffix: index === units.length - 1 ? word.slice(unit.to) : '',
+            order: order[index],
         };
         if (unit.reading !== undefined) sign.reading = unit.reading;
         return sign;

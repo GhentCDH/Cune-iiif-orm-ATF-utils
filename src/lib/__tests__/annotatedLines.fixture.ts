@@ -11,7 +11,7 @@
 //   BTT13 5' (e-e/ia-ia meant as "e-e or ia-ia")
 // - annotation slips: O.0223 4 (two signs with position 1), O.0335 2 and 10 ({pn} annotated as {I})
 // - counted differently from the rest of the data: O.0189 1 (word divider : not counted; O.0121 7' counts it),
-//   O.0218 10 (gap not counted), O.0139 11' (constituents of ZIMBIR(|UD:KIB.NUN|) annotated in another order)
+//   O.0218 10 (gap not counted)
 // - O.3859 is left out until its ATF line numbers follow the tablet's surfaces.
 
 export type AnnotatedLine = {
@@ -68,6 +68,12 @@ export const ANNOTATED_LINES: AnnotatedLine[] = [
     tablet: "O.0138",
     atf: "@top\n1. ITI SZE.KIN.<KU5> U4.3(u)!(4(u)).KAM ",
     signs: [["top", 1, 1, "ITI"], ["top", 1, 2, "SZE"], ["top", 1, 3, "KIN"], ["top", 1, 5, "U4"], ["top", 1, 6, "3(u)!(4(u))"], ["top", 1, 7, "KAM"]],
+  },
+  // reordering: UD:KIB is written KIB, UD on the tablet
+  {
+    tablet: "O.0139",
+    atf: "@reverse\n11\u2019. sza i-na ZIMBIR(|UD:KIB.NUN|)#{ki#} a-na E2.GAL ",
+    signs: [["reverse", 11, 1, "sza"], ["reverse", 11, 2, "i"], ["reverse", 11, 3, "na"], ["reverse", 11, 4, "KIB"], ["reverse", 11, 5, "UD"], ["reverse", 11, 6, "NUN"], ["reverse", 11, 8, "a"], ["reverse", 11, 9, "na"], ["reverse", 11, 10, "E2"]],
   },
   // exclamation flag
   {

@@ -96,7 +96,8 @@ The tokenizer is not an ATF parser or validator. It finds the surfaces, lines, w
 
 | ATF | Signs | Rule |
 |---|---|---|
-| `a-na`, `EN.ZU`, `ka:ra` | 2 | `-` `.` `+` `:` and `;` separate signs |
+| `a-na`, `EN.ZU` | 2 | `-` `.` `+` `:` and `;` separate signs |
+| `mu:un`, `ZIMBIR(\|UD:KIB.NUN\|)` | 2, 3 | a pair joined by `:` is written in the other order on the tablet, so their numbers are swapped (un = 1, mu = 2) |
 | `{d}EN.ZU` | 3 | a determinative is a sign |
 | `{pn,d}MAR.TU` | 4 | each member of a determinative list is a sign |
 | `PA3(\|IGI.RU\|)`, `\|UD.DU\|` | 2 | a compound gives one sign per constituent of `.` and `:` |
@@ -110,6 +111,7 @@ The tokenizer is not an ATF parser or validator. It finds the surfaces, lines, w
 | `<BI>`, `<<HI>>`, `[a]-na`, `x` | 1, 1, 2, 1 | brackets do not change the count |
 | `[...]`, `…` | 1 | one position, unless `gapsAsSigns` is `false` |
 | `:` (on its own) | 1 | a word divider is a sign |
+| `\|` (on its own) | 0 | a bare pipe is not a sign |
 
 `[object=…]…[/object]` tags are ignored. Flags (`# ? ! *`) stay with their sign. Both ASCII (`sz`, `s,`, `h`) and Unicode (`š`, `ṣ`, `ḫ`, subscript digits) transliterations work.
 
@@ -117,7 +119,8 @@ Some ATF writes a sign in a way that hides how many signs are on the tablet. The
 
 - a sign name for several signs: `BURANUN` → `BURANUN(|UD.KIB.NUN|)`, `MARDUK` → `AMAR.UTU`,
 - a bare reading for a compound: `PA3` → `PA3(|IGI.RU|)`,
-- an alternative of several signs: `e-e/ia-ia` → `e/ia-e/ia`,
+- an alternative of several signs: `e-e/ia-ia` → `e/ia-e/ia` (`/` applies to one grapheme),
+- an editorial note written as signs: `(la2-x?)` → move it to a `#` comment line,
 - a surface written as a comment: `#reverse` → `@reverse`.
 
 ## Examples of special ATF instances 

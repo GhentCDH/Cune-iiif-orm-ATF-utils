@@ -87,7 +87,7 @@ export default class ATFTokenizer {
     }
 
     private addWords(line: ATFLine, text: string, start: number) {
-        let signNumber = 1;
+        let signsBefore = 0;
         for (const rawWord of splitWords(text, start)) {
             const rawSigns = splitSigns(rawWord.text, rawWord.start, this.options);
             if (rawSigns.length === 0) continue;
@@ -113,12 +113,13 @@ export default class ATFTokenizer {
                     partName: line.partName,
                     lineNumber: line.lineNumber,
                     wordNumber: word.wordNumber,
-                    signNumber: signNumber++,
+                    signNumber: signsBefore + rawSign.order + 1,
                 };
                 if (line.columnNumber !== undefined) sign.columnNumber = line.columnNumber;
                 if (rawSign.reading !== undefined) sign.reading = rawSign.reading;
                 word.signs.push(sign);
             }
+            signsBefore += rawSigns.length;
             line.words.push(word);
         }
     }
