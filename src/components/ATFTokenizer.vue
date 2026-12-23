@@ -14,7 +14,7 @@
             v-on:mouseleave="() => emitMouseLeave(line)" 
             v-on:mouseenter="() => emitMouseEnter(line)" >
         
-            <div class="atf_line_gutter">{{ line.lineNumber }}.</div>
+            <div class="atf_line_gutter">{{ line.label ?? line.lineNumber }}.</div>
             
             <div class="atf_line_text">
                 <span v-for="(word,word_index) in line.words" :key="word_index">
@@ -45,7 +45,7 @@ import { computed, type PropType } from 'vue';
 import ATFTokenizer from '../lib/ATFTokenizer';
 import type { ATFSignSelector } from '../lib/ATFSignSelector';
 
-import type { ATFElement, ATFItem, ATFLine, ATFNamedEntity, ATFPart, ATFSign, ATFWord } from '../types';
+import type { ATFElement, ATFItem, ATFLine, ATFNamedEntity, ATFPart, ATFSign, ATFTokenizerOptions, ATFWord } from '../types';
 
 const props = defineProps({
 
@@ -70,7 +70,12 @@ const props = defineProps({
      * @default 'sign'
      * @required false
      */
-    level: { type: String , required: false, default: 'sign'}
+    level: { type: String , required: false, default: 'sign'},
+
+    /**
+     * Options for the tokenizer, e.g. `{ gapsAsSigns: false }` to not count `[...]` as a sign.
+     */
+    options: { type: Object as PropType<ATFTokenizerOptions>, required: false, default: () => ({}) }
 });
 
 const elementToItem = (element: ATFElement) : ATFItem => {
@@ -144,16 +149,18 @@ const selectorSelectsItem = (selectors: Array<ATFSignSelector>, item: ATFItem) :
     if (!item || !item?.signs?.length) return false;
 
     const sign = item.signs[0];
+    // A selector without a column matches any column, as before columns were supported.
+    const sameColumn = (s: ATFSignSelector) : boolean => s.columnNumber === undefined || s.columnNumber === sign.columnNumber;
 
     let signIndex = -1;
     if(item.type === 'part') 
         signIndex = selectors.findIndex( (s) => s.partName === sign.partName && s.lineNumber === undefined && s.signNumber === undefined && s.wordNumber === undefined);
     else if(item.type === 'line')
-        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && s.lineNumber === sign.lineNumber && s.signNumber === undefined && s.wordNumber === undefined);
+        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && sameColumn(s) && s.lineNumber === sign.lineNumber && s.signNumber === undefined && s.wordNumber === undefined);
     else if(item.type === 'word')
-        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && s.lineNumber === sign.lineNumber && s.signNumber === undefined && s.wordNumber === sign.wordNumber);
+        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && sameColumn(s) && s.lineNumber === sign.lineNumber && s.signNumber === undefined && s.wordNumber === sign.wordNumber);
     else if(item.type === 'sign')
-        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && s.lineNumber === sign.lineNumber && s.signNumber === sign.signNumber);
+        signIndex = selectors.findIndex( (s) => s.partName === sign.partName && sameColumn(s) && s.lineNumber === sign.lineNumber && s.signNumber === sign.signNumber);
     
     return signIndex != -1;
 }
@@ -174,7 +181,7 @@ const namedEntitiesMap = computed(() : Map<string,ATFNamedEntity> => {
 
 const tablet = computed(() => {
 
-    const tokenizer = new ATFTokenizer();
+    const tokenizer = new ATFTokenizer(props.options);
     const tabletElement = tokenizer.tokenize(props.atf);
 
     const items =  ATFTokenizer.flatten(tabletElement);
