@@ -89,6 +89,20 @@ describe('splitSigns', () => {
     expect(texts('x#-[...?]', false)).toEqual(['x#'])
   })
 
+  it('numbers a pair joined by : in the order it is written on the tablet', () => {
+    const options = { gapsAsSigns: true }
+    const zimbir = splitSigns('ZIMBIR(|UD:KIB.NUN|)', 0, options)
+    expect(zimbir.map((s) => s.text)).toEqual(['UD', 'KIB', 'NUN'])
+    expect(zimbir.map((s) => s.order)).toEqual([1, 0, 2])
+    expect(splitSigns('mu:un-du3', 0, options).map((s) => s.order)).toEqual([1, 0, 2])
+    expect(splitSigns('a-na', 0, options).map((s) => s.order)).toEqual([0, 1])
+  })
+
+  it('does not count a bare pipe as a sign', () => {
+    expect(texts('|')).toEqual([])
+    expect(texts('||')).toEqual([])
+  })
+
   it('records the reading of qualified constituents', () => {
     const options = { gapsAsSigns: true }
     expect(splitSigns('IN.PA3(|IGI.RU|).DE3', 0, options).map((s) => s.reading)).toEqual([

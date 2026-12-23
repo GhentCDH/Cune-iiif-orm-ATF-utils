@@ -118,6 +118,19 @@ describe('ATFTokenizer positions (from the live sign annotations)', () => {
     expect(at('@obverse\n1. ITI ZIZ2.AM3!(A.<AN>) MU', 'MU')?.slice(3)).toEqual([3, 5, 'MU'])
   })
 
+  it('numbers a reordered pair in tablet order', () => {
+    const atf = "@reverse\n11’. sza i-na ZIMBIR(|UD:KIB.NUN|)#{ki#} a-na E2.GAL "
+    expect(at(atf, 'KIB')?.slice(3)).toEqual([3, 4, 'KIB'])
+    expect(at(atf, 'UD')?.slice(3)).toEqual([3, 5, 'UD'])
+    expect(at(atf, 'NUN')?.slice(3)).toEqual([3, 6, 'NUN'])
+  })
+
+  it('skips a bare pipe between words', () => {
+    expect(rows('@reverse\n1. KU3?.BABBAR? | ir3-ra').map((r) => [r[4], r[5]])).toEqual([
+      [1, 'KU3?'], [2, 'BABBAR?'], [3, 'ir3'], [4, 'ra'],
+    ])
+  })
+
   it('keeps the line after a correction', () => {
     const result = rows('@obverse\n1. [IN].PA3(|IGI.RU|).DE3.ESZ!(man)')
     expect(result.map((r) => r[5])).toEqual(['IN', 'IGI', 'RU', 'DE3', 'ESZ!(man)'])
