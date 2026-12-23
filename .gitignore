@@ -40,5 +40,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # protected data
-tablets.jsonpublic/data/annotations/
+tablets.json
+public/data/annotations/
 public/data/tablets*.json
