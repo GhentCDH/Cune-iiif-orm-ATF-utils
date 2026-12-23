@@ -17,7 +17,8 @@ export type ATFRawSign = { text: string; start: number; prefix: string; suffix: 
 
 type Unit = { from: number; to: number; reading?: string };
 
-const SEPARATORS = new Set(['-', '.', '+', ':', ';']);
+// '–' (en dash) is accepted as a typo for '-'.
+const SEPARATORS = new Set(['-', '–', '.', '+', ':', ';']);
 const DECORATION = new Set(['[', ']', '<', '>', '⸢', '⸣', '(', ')']);
 const FLAGS = /[#?!*°]/u;
 const OBJECT_TAG = /^\[\/?object[^\]]*\]/u;
@@ -98,8 +99,9 @@ function scanUnits(word: string, from: number, to: number, options: Required<ATF
 
         const gap = gapLength(word, i);
         if (gap) {
-            if (options.gapsAsSigns) units.push({ from: i, to: i + gap });
-            i += gap;
+            const end = skipFlags(word, i + gap, to);
+            if (options.gapsAsSigns) units.push({ from: i, to: end });
+            i = end;
             continue;
         }
 
@@ -129,28 +131,32 @@ function scanUnits(word: string, from: number, to: number, options: Required<ATF
             continue;
         }
 
-        // a grapheme, possibly qualified: X, X(Y), X!(A.B), PA3(|IGI.RU|)
+        // a grapheme, possibly qualified or corrected: X, X(Y), X!(Y), 3(u)!(4(u)), 5(disz)/ia2,
+        // or a compound qualifier X(|A.B|) / X!(A.B), which gives its constituents
         let end = i;
-        while (end < to && !isSeparator(word, end) && !DECORATION.has(word[end])
-            && word[end] !== '{' && word[end] !== '|' && !/\s/u.test(word[end]) && !gapLength(word, end)) {
-            end++;
-        }
-        if (end < to && word[end] === '(') {
-            const close = findClose(word, end, to, '(', ')');
-            let innerFrom = end + 1;
-            let innerTo = close;
-            if (word[innerFrom] === '|') innerFrom++;
-            if (innerTo > innerFrom && word[innerTo - 1] === '|') innerTo--;
-            const afterClose = skipFlags(word, Math.min(close + 1, to), to);
-            if (splitTopLevel(word, innerFrom, innerTo).length > 1) {
-                units.push(...constituents(word, innerFrom, innerTo, word.slice(i, end)));
+        let compound: Unit[] | undefined;
+        while (end < to && !compound) {
+            const d = word[end];
+            if (d === '(') {
+                const close = findClose(word, end, to, '(', ')');
+                let innerFrom = end + 1;
+                let innerTo = close;
+                if (word[innerFrom] === '|') innerFrom++;
+                if (innerTo > innerFrom && word[innerTo - 1] === '|') innerTo--;
+                const afterClose = skipFlags(word, Math.min(close + 1, to), to);
+                if (splitTopLevel(word, innerFrom, innerTo).length > 1) {
+                    compound = constituents(word, innerFrom, innerTo, word.slice(i, end));
+                }
+                end = afterClose;
+            } else if (isSeparator(word, end) || DECORATION.has(d) || d === '{' || d === '|'
+                || /\s/u.test(d) || gapLength(word, end)) {
+                break;
             } else {
-                units.push({ from: i, to: afterClose });
+                end++;
             }
-            i = afterClose;
-            continue;
         }
-        units.push({ from: i, to: end });
+        if (compound) units.push(...compound);
+        else units.push({ from: i, to: end });
         i = end;
     }
     return units;
