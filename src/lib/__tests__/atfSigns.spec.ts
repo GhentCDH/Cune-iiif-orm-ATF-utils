@@ -63,6 +63,11 @@ const CASES: Array<[string, string[]]> = [
   [':', [':']],
   // unbalanced input never loses the tail
   ['PA3(|IGI.RU', ['IGI', 'RU']],
+  // found in the live annotations
+  ['U4.3(u)!(4(u)).KAM', ['U4', '3(u)!(4(u))', 'KAM']],
+  ['5(disz)/ia2-a-im?', ['5(disz)/ia2', 'a', 'im?']],
+  ['szu?–[...?]', ['szu?', '...?']],
+  ['x#-[...?]', ['x#', '...?']],
 ]
 
 describe('splitSigns', () => {
@@ -75,6 +80,7 @@ describe('splitSigns', () => {
     expect(texts('{d}NIN.[...];-RE', false)).toEqual(['{d}', 'NIN', 'RE'])
     expect(texts('[…]')).toEqual(['…'])
     expect(texts('[…]', false)).toEqual([])
+    expect(texts('x#-[...?]', false)).toEqual(['x#'])
   })
 
   it('records the reading of qualified constituents', () => {
